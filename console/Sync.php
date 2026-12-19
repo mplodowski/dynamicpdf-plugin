@@ -25,13 +25,17 @@ class Sync extends Command
         $this->list('Updated', $report['updated'], 'cyan');
         $this->list('Deleted', $report['deleted'], 'yellow');
 
-        if (! $prune) {
+        if ($this->option('prune') && $orphaned !== [] && ! $prune) {
+            $this->components->warn($this->input->isInteractive()
+                ? 'Nothing was pruned.'
+                : 'Nothing was pruned. Add --force to prune without a prompt.');
+        } elseif (! $prune) {
             $this->list('No longer registered (run with --prune to delete)', $orphaned, 'yellow');
         }
 
         $this->list('Failed (see the application log)', $report['failed'], 'red');
 
-        if (array_filter($report) === []) {
+        if (array_filter($report) === [] && $orphaned === []) {
             $this->components->info('Everything is up to date.');
         }
 

@@ -41,12 +41,15 @@ describe('dynamicpdf:sync', function () {
         $listed = Artisan::output();
         $kept = Template::whereCode('gone::pdf.stale')->exists();
         Artisan::call('dynamicpdf:sync', ['--prune' => true, '--no-interaction' => true]);
+        $unconfirmed = Artisan::output();
         $keptWithoutConfirmation = Template::whereCode('gone::pdf.stale')->exists();
         Artisan::call('dynamicpdf:sync', ['--prune' => true, '--force' => true]);
 
         expect($kept)->toBeTrue()
             ->and($keptWithoutConfirmation)->toBeTrue()
-            ->and($listed)->toContain('gone::pdf.stale')->toContain('--prune')
+            ->and($listed)->toContain('gone::pdf.stale')->toContain('--prune')->not->toContain('Everything is up to date.')
+            ->and($unconfirmed)->toContain('--force')->not->toContain('Everything is up to date.')
+            ->and(substr_count($unconfirmed, 'gone::pdf.stale'))->toBe(1)
             ->and(Template::whereCode('gone::pdf.stale')->exists())->toBeFalse();
     });
 });

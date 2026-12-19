@@ -147,6 +147,13 @@ describe('dynamicpdf:export and dynamicpdf:import', function () {
             ->and($this->findLayout('acme::pdf.layouts.base')->is_custom)->toBeFalse();
     });
 
+    it('exports a template without a layout', function () {
+        $this->createTemplate(['code' => 'acme::pdf.plain', 'layout_id' => null]);
+
+        expect(Artisan::call('dynamicpdf:export', ['codes' => ['acme::pdf.plain'], '--path' => '-']))->toBe(0)
+            ->and(json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR)['templates'][0]['layout'])->toBeNull();
+    });
+
     it('exports a layout whose background file is missing without the background and warns about it', function () {
         $layout = $this->findLayout('acme::pdf.layouts.base');
         Filesystem::delete($this->uploads . '/' . $layout->background_img->getDiskPath());
@@ -154,6 +161,9 @@ describe('dynamicpdf:export and dynamicpdf:import', function () {
         expect(Artisan::call('dynamicpdf:export', ['--path' => $this->path]))->toBe(0)
             ->and(Artisan::output())->toContain('acme::pdf.layouts.base')
             ->and(json_decode(Filesystem::get($this->path), true)['layouts'][0]['background'])->toBeNull();
+
+        expect(Artisan::call('dynamicpdf:export', ['--path' => '-']))->toBe(0)
+            ->and(json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR)['layouts'][0]['background'])->toBeNull();
     });
 
     it('reports an unexpected error without a stack trace and imports nothing', function () {

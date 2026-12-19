@@ -6,6 +6,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use October\Rain\Exception\ApplicationException;
 use Renatio\DynamicPDF\Classes\ExportTemplates;
+use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 class Export extends Command
@@ -28,12 +29,21 @@ class Export extends Command
             return self::FAILURE;
         }
 
+        $path = $this->option('path') ?: storage_path('app/dynamicpdf-export-' . now()->format('Y-m-d-His') . '.json');
         if ($export->missingBackgrounds() !== []) {
-            $this->components->warn('Exported without the background image, its file is missing: ' . implode(', ', $export->missingBackgrounds()));
+            $warning = 'Exported without the background image, its file is missing: ' . implode(', ', $export->missingBackgrounds());
+
+            if ($path !== '-') {
+                $this->components->warn($warning);
+            } elseif ($this->output->getOutput() instanceof ConsoleOutputInterface) {
+                $this->output->getErrorStyle()->warning($warning);
+            } else {
+                // Buffered Artisan calls have no separate error output.
+                file_put_contents('php://stderr', $warning . PHP_EOL);
+            }
         }
 
         $json = json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-        $path = $this->option('path') ?: storage_path('app/dynamicpdf-export-' . now()->format('Y-m-d-His') . '.json');
 
         if ($path === '-') {
             $this->output->writeln($json, OutputInterface::OUTPUT_RAW);
