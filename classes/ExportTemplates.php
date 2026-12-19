@@ -127,7 +127,7 @@ class ExportTemplates
         return [
             'code' => $template->code,
             ...$template->only(self::TEMPLATE_FIELDS),
-            'layout' => $this->layoutCodes[$template->layout_id] ?? null,
+            'layout' => $template->layout_id === null ? null : ($this->layoutCodes[$template->layout_id] ?? null),
             'translations' => $this->translations($template),
         ];
     }
